@@ -50,7 +50,11 @@ function GapCard({
             <PriorityBadge priority={gap.priority} />
             <StatusBadge status={gap.status} />
             <EnvBadge label="Isolated: PASS" tone="emerald" />
-            <EnvBadge label="Live: PARTIAL" tone="amber" />
+            {gap.status === 'Completed' ? (
+              <EnvBadge label="Live: COMPLETE" tone="emerald" />
+            ) : (
+              <EnvBadge label="Live: PARTIAL" tone="amber" />
+            )}
             <ScopeBadge scope={gap.deploymentScope} />
             <span className="text-[11px] font-mono text-[#64748B]">
               {gap.phases.join(' · ')}
