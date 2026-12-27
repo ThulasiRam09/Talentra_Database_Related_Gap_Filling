@@ -1,0 +1,14 @@
+# Dependencies & builds
+node_modules/
+dist/
+.netlify/
+
+# Secrets & local env overrides
+.env
+.env.*
+!.env.example
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
