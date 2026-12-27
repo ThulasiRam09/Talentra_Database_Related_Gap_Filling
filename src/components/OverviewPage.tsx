@@ -180,7 +180,7 @@ export function OverviewPage({
                 </div>
               ))}
               <div className="pt-2 border-t border-[#E2E8F0] text-[11px] text-[#64748B] leading-relaxed">
-                <strong>Live vs Isolated:</strong> 6/6 engineering PASS in isolation. V001–V004 applied on Talentra; V005–V008 staged pending approvals A1–A8.
+                <strong>Live vs Isolated:</strong> 2/6 Completed (GAP-01, GAP-06) · 4/6 Partial pending V005–V008 live deploy &amp; CI · 6/6 engineering PASS in isolation.
               </div>
             </div>
           </div>
