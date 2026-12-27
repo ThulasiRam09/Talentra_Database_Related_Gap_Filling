@@ -1,42 +1,37 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  BookOpen,
+  CheckCircle2,
   Database,
   GitCompare,
   Layers,
   LayoutDashboard,
   Menu,
   Presentation,
-  ShieldCheck,
   X,
 } from 'lucide-react';
-import { DASHBOARD_META, PG_GLOSSARY } from './data/remediationData';
+import { DASHBOARD_META } from './data/remediationData';
 import { OverviewPage } from './components/OverviewPage';
 import { GapsPage } from './components/GapsPage';
 import { PhasesPage } from './components/PhasesPage';
-import { PostgresExplainPage } from './components/PostgresExplainPage';
 import { BeforeAfterPage } from './components/BeforeAfterPage';
 import { SafetyScorecardPage } from './components/SafetyScorecardPage';
 import { PresentationMode } from './components/PresentationMode';
 
-type TabId = 'overview' | 'gaps' | 'phases' | 'pgadmin' | 'before-after' | 'safety';
+type TabId = 'overview' | 'gaps' | 'phases' | 'before-after' | 'results';
 
 const NAV_ITEMS: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'gaps', label: '6 DB Gaps', icon: Layers },
-  { id: 'phases', label: '5 Phases', icon: Database },
-  { id: 'pgadmin', label: 'PostgreSQL & pgAdmin', icon: Database },
-  { id: 'before-after', label: 'Before vs After', icon: GitCompare },
-  { id: 'safety', label: 'Safety & Scorecard', icon: ShieldCheck },
+  { id: 'gaps', label: 'Six Database Gaps', icon: Layers },
+  { id: 'phases', label: 'Five Phases', icon: Database },
+  { id: 'before-after', label: 'Before & After', icon: GitCompare },
+  { id: 'results', label: 'Final Results', icon: CheckCircle2 },
 ];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [selectedPhase, setSelectedPhase] = useState<'A' | 'B' | 'C' | 'D' | 'E'>('A');
-  const [selectedGap, setSelectedGap] = useState<string | null>('GAP-02');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
 
   const navigate = (tab: string) => {
@@ -46,26 +41,29 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFBFD] text-[#0F172A]">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0] no-print">
+    <div className="min-h-screen flex flex-col text-[#0F172A]">
+      {/* Floating Light Glass Navigation Bar */}
+      <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Brand */}
           <button
             onClick={() => navigate('overview')}
             className="flex items-center gap-2.5 text-left shrink-0"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#1E3A5F] text-white flex items-center justify-center font-bold text-sm">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#162447] via-[#23355E] to-[#7C3AED] text-white flex items-center justify-center font-bold text-sm shadow-sm">
               T
             </div>
-            <div className="hidden sm:block leading-tight">
-              <div className="text-sm font-bold text-[#0F172A]">Talentra DB Remediation</div>
-              <div className="text-[10px] font-mono text-[#64748B]">Phases A–E · 6 DB Gaps</div>
+            <div className="leading-tight">
+              <div className="text-sm font-bold text-[#162447]">Talentra DB Progress</div>
+              <div className="text-[11px] text-slate-500">6 Gaps &middot; Phases A–E</div>
             </div>
           </button>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-1" aria-label="Dashboard sections">
+          {/* Desktop 5-Section Pill Navigation */}
+          <nav
+            className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-slate-100/80 border border-slate-200/70"
+            aria-label="Main sections"
+          >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -73,52 +71,42 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => navigate(item.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-[#1E3A5F] text-white'
-                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                      ? 'bg-white text-[#162447] shadow-xs ring-1 ring-slate-200/80'
+                      : 'text-slate-600 hover:text-[#162447]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#0D9488]' : 'text-slate-400'}`} />
                   {item.label}
                 </button>
               );
             })}
           </nav>
 
-          {/* Right Actions */}
+          {/* Right Action */}
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setGlossaryOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
-              title="Plain-English PostgreSQL Glossary"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-[#1E3A5F]" />
-              <span className="hidden sm:inline">Glossary</span>
-            </button>
-
-            <button
               onClick={() => setPresenting(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F766E] hover:bg-[#0D625B] text-white text-xs font-semibold transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#162447] to-[#7C3AED] hover:opacity-95 text-white text-xs font-semibold transition-opacity shadow-xs"
             >
               <Presentation className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Presentation Mode</span>
-              <span className="sm:hidden">Present</span>
+              <span className="hidden sm:inline">Presentation</span>
             </button>
 
             <button
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="xl:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#334155] hover:bg-[#F8FAFC]"
-              aria-label="Toggle navigation menu"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              aria-label="Toggle navigation"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* Tablet / Mobile Navigation Drawer */}
+        {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <nav className="xl:hidden border-t border-[#E2E8F0] bg-white px-4 py-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <nav className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -126,12 +114,12 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => navigate(item.id)}
-                  className={`inline-flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium ${
-                    active ? 'bg-[#1E3A5F] text-white' : 'bg-[#F8FAFC] text-[#334155]'
+                  className={`inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
+                    active ? 'bg-[#162447] text-white' : 'bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-teal-300' : 'text-slate-400'}`} />
+                  {item.label}
                 </button>
               );
             })}
@@ -139,12 +127,12 @@ export default function App() {
         )}
       </header>
 
-      {/* Main Content */}
+      {/* Main Canvas */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-9">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
@@ -153,66 +141,29 @@ export default function App() {
               <OverviewPage
                 onNavigate={navigate}
                 onSelectPhase={(p) => setSelectedPhase(p)}
-                onSelectGap={(g) => setSelectedGap(g)}
               />
             )}
-            {activeTab === 'gaps' && <GapsPage key={selectedGap ?? 'default'} initialExpandedGap={selectedGap} />}
+            {activeTab === 'gaps' && <GapsPage />}
             {activeTab === 'phases' && <PhasesPage key={selectedPhase} initialPhase={selectedPhase} />}
-            {activeTab === 'pgadmin' && <PostgresExplainPage />}
             {activeTab === 'before-after' && <BeforeAfterPage />}
-            {activeTab === 'safety' && <SafetyScorecardPage />}
+            {activeTab === 'results' && <SafetyScorecardPage />}
           </motion.div>
         </AnimatePresence>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[#E2E8F0] bg-white no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#64748B]">
+      {/* Simple Footer */}
+      <footer className="border-t border-slate-200/80 bg-white/70 no-print">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <span>
-            {DASHBOARD_META.project} · {DASHBOARD_META.initiative} · {DASHBOARD_META.dbEngine} ({DASHBOARD_META.dbSize})
+            {DASHBOARD_META.project} &middot; {DASHBOARD_META.dbEngine} &middot; Audit {DASHBOARD_META.auditDate}
           </span>
           <span>
-            Static read-only report · Zero live DB connection · Zero credentials or personal records
+            Static progress dashboard &middot; Zero live DB connection &middot; No private data or credentials
           </span>
         </div>
       </footer>
 
-      {/* Glossary Modal */}
-      {glossaryOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setGlossaryOpen(false)}
-        >
-          <div
-            className="bg-white border border-[#E2E8F0] rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-xl max-h-[82vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <div>
-                <h2 className="text-base font-bold text-[#0F172A]">Plain-English PostgreSQL Glossary</h2>
-                <p className="text-xs text-[#64748B]">Quick definitions to help explain technical terms to mentors and stakeholders.</p>
-              </div>
-              <button
-                onClick={() => setGlossaryOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-[#F1F5F9] text-[#64748B]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {Object.values(PG_GLOSSARY).map((g) => (
-                <div key={g.term} className="rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-3.5 space-y-1">
-                  <div className="font-semibold text-[#1E3A5F]">{g.term}</div>
-                  <p className="text-[#334155] leading-relaxed">{g.explanation}</p>
-                  {g.example && <p className="text-[11px] text-[#64748B] italic pt-0.5">Example: {g.example}</p>}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Fullscreen Presentation Mode */}
+      {/* Fullscreen Simple Walkthrough */}
       {presenting && <PresentationMode onExit={() => setPresenting(false)} />}
     </div>
   );

@@ -1,269 +1,278 @@
 import { useState } from 'react';
 import {
-  AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Database,
-  RefreshCw,
+  FlaskConical,
+  FolderGit2,
+  Layers,
   ShieldCheck,
-  TestTube2,
   Users,
 } from 'lucide-react';
 import {
   DATABASE_GAPS,
+  LATEST_VERIFICATION_SIGNALS,
   PENDING_APPROVALS,
+  PGADMIN_COMPARISON,
   ROW_COUNT_PROOF,
-  SAFETY_CATEGORIES,
   TEAM_OTHER_GAPS,
   TEST_SUITE_RESULTS,
-  UNVERIFIED_AND_OPEN_ITEMS,
 } from '../data/remediationData';
 import { EnvBadge, PriorityBadge, StatusBadge } from './StatusBadge';
-import { TermTooltip } from './TermTooltip';
 
 export function SafetyScorecardPage() {
   const [showTeamGaps, setShowTeamGaps] = useState(true);
+  const [showDetails, setShowDetails] = useState(false);
 
   return (
-    <div className="space-y-10">
-      {/* DATABASE SAFETY */}
-      <section className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-[#0F172A]">Database Safety &amp; Final Scorecard</h1>
-            <p className="text-sm text-[#64748B] mt-1">
-              Transparent proof of what touched live <strong>Talentra</strong>, what ran only in isolated test databases, and what remains pending or unverified.
+    <div className="space-y-8">
+      {/* Header & Honest Verdict */}
+      <section className="space-y-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#162447]">Final Results</h1>
+            <p className="text-sm text-slate-600">
+              Honest summary of what passed in isolation, what is live on Talentra, and what still needs sign-off.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            Public Dashboard Never Connects to PostgreSQL
-          </span>
-        </div>
-
-        {/* 3 Change Categories */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {SAFETY_CATEGORIES.map((cat) => (
-            <div key={cat.category} className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#0F172A] leading-snug">{cat.category}</h2>
-                <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${
-                    cat.status === 'Verified'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-amber-50 text-amber-700 border-amber-200'
-                  }`}
-                >
-                  {cat.status}
-                </span>
-              </div>
-              <ul className="space-y-1.5 text-xs text-[#475569] leading-relaxed">
-                {cat.items.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="pt-2 border-t border-[#F1F5F9] text-[11px] font-medium text-[#1E3A5F]">
-                {cat.touchedLiveDb}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Exact Row Count Proof */}
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
-          <div className="p-5 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Database className="w-4 h-4 text-[#1E3A5F]" />
-              <h2 className="text-base font-semibold text-[#0F172A]">
-                Verified Live Record Counts (Before vs After V001–V004)
-              </h2>
-            </div>
-            <span className="text-xs text-emerald-700 font-semibold">Zero delta across all 8 audited tables</span>
+          <div className="flex flex-wrap gap-2">
+            <EnvBadge label="Isolated: 6 / 6 PASS" tone="teal" />
+            <EnvBadge label="Live: 2 Complete · 4 Partial" tone="purple" />
           </div>
+        </div>
+
+        {/* Clean Operational Signals Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {LATEST_VERIFICATION_SIGNALS.map((sig) => {
+            const tone =
+              sig.tone === 'sky' ? 'navy' : sig.tone;
+            return (
+              <div
+                key={sig.label}
+                className="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-xs space-y-1.5"
+              >
+                <div className="text-[11px] font-medium text-slate-500 leading-snug">{sig.label}</div>
+                <EnvBadge label={sig.value} tone={tone} />
+                <div className="text-[10px] text-slate-500 leading-snug">{sig.note}</div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Database Safety — 4 Simple Cards */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-xl font-bold text-[#162447]">Database Safety</h2>
+          <p className="text-xs text-slate-500 mt-0.5">How existing records stayed safe throughout all five phases.</p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white border border-teal-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+            <div className="w-9 h-9 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <h3 className="text-sm font-bold text-[#162447]">Records Preserved</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Verified <strong>0 row delta</strong> across all 8 audited live tables (~22.06M estimated rows untouched).
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+            <div className="w-9 h-9 rounded-xl bg-[#162447]/8 text-[#162447] flex items-center justify-center">
+              <Layers className="w-4 h-4" />
+            </div>
+            <h3 className="text-sm font-bold text-[#162447]">Rules Only</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Functions, triggers, views, and grants update database logic without rewriting stored rows.
+            </p>
+          </div>
+
+          <div className="bg-white border border-violet-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+            <div className="w-9 h-9 rounded-xl bg-violet-50 text-[#7C3AED] flex items-center justify-center">
+              <FlaskConical className="w-4 h-4" />
+            </div>
+            <h3 className="text-sm font-bold text-[#162447]">Staged in Isolation</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              V005–V008, backup/restore (2.28s / 28.02s), and rollback R008→R001 ran in temp databases only.
+            </p>
+          </div>
+
+          <div className="bg-white border border-amber-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+            <h3 className="text-sm font-bold text-[#162447]">Approval Required</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Only V001–V004 are live today. V005–V008 wait for DB Owner sign-off (<strong>A1</strong>).
+            </p>
+          </div>
+        </div>
+
+        {/* Where to Verify Table */}
+        <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-sm font-bold text-[#162447]">Where to Verify Changes (pgAdmin vs. Repository)</h3>
+            <button
+              type="button"
+              onClick={() => setShowDetails((v) => !v)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#7C3AED] hover:underline"
+            >
+              {showDetails ? 'Hide raw counts & test suites' : 'View row counts & 8 test suites (104/104)'}
+              {showDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
-                  <th className="py-2.5 px-4 font-semibold">Table</th>
-                  <th className="py-2.5 px-4 font-semibold">Scope</th>
-                  <th className="py-2.5 px-4 font-semibold text-right">Pre-Apply Exact</th>
-                  <th className="py-2.5 px-4 font-semibold text-right">Post-Apply Exact</th>
-                  <th className="py-2.5 px-4 font-semibold text-right">Delta</th>
-                  <th className="py-2.5 px-4 font-semibold">Checked In</th>
+                <tr className="bg-slate-50 border-b border-slate-200/70 text-slate-500">
+                  <th className="py-2.5 px-4 font-semibold">Gap</th>
+                  <th className="py-2.5 px-4 font-semibold">What Changes</th>
+                  <th className="py-2.5 px-4 font-semibold">Where to Check</th>
+                  <th className="py-2.5 px-4 font-semibold">Location</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {ROW_COUNT_PROOF.map((r) => (
-                  <tr key={r.table} className="hover:bg-[#FAFBFD]">
-                    <td className="py-2.5 px-4 font-mono text-[#0F172A]">{r.table}</td>
-                    <td className="py-2.5 px-4 text-[#64748B] font-mono text-[11px]">{r.filter}</td>
-                    <td className="py-2.5 px-4 font-mono text-right text-[#334155]">{r.preCount}</td>
-                    <td className="py-2.5 px-4 font-mono text-right text-[#0F172A] font-semibold">{r.postCount}</td>
-                    <td className="py-2.5 px-4 font-mono text-right text-emerald-700 font-bold">{r.delta}</td>
-                    <td className="py-2.5 px-4 text-[#64748B]">{r.checkedIn}</td>
+              <tbody className="divide-y divide-slate-100">
+                {PGADMIN_COMPARISON.map((row) => (
+                  <tr key={row.gapId} className="hover:bg-slate-50/50">
+                    <td className="py-3 px-4 font-mono font-bold text-[#162447] whitespace-nowrap">{row.gapId}</td>
+                    <td className="py-3 px-4 text-slate-700">{row.whatChanges}</td>
+                    <td className="py-3 px-4 text-slate-500">{row.whereToVerify}</td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-[#162447]">
+                        {row.visibleIn === 'Repository' ? (
+                          <FolderGit2 className="w-3 h-3 text-[#7C3AED]" />
+                        ) : (
+                          <Database className="w-3 h-3 text-[#0D9488]" />
+                        )}
+                        {row.visibleIn}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
 
-        {/* Backup, Rollback & Suite Summary */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-3 text-xs leading-relaxed">
-            <div className="flex items-center gap-2 text-[#1E3A5F]">
-              <RefreshCw className="w-4 h-4" />
-              <h2 className="text-base font-semibold text-[#0F172A]">Backup, Restore &amp; Rollback Proof</h2>
-            </div>
-            <ul className="space-y-2 text-[#334155]">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Isolated <TermTooltip termKey="pg_dump / pg_restore">pg_dump &amp; pg_restore</TermTooltip> drill:</strong>{' '}
-                  Restored the expanded golden dataset identically (<code className="bg-[#F1F5F9] px-1 rounded">users=12, orgs=4, apps=2, gigs=2, invs=1, migs=8</code>) in <strong>2.28s dump / 28.02s restore RTO</strong> on a fresh temporary DB.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Full reverse rollback verified:</strong> Ran <code className="bg-[#F1F5F9] px-1 rounded">R008 → R001</code> confirming clean teardown (<code className="bg-[#F1F5F9] px-1 rounded">NONE|NONE|0|0|0</code>: no migration/quarantine tables, 0 comments, 0 FORCE RLS, 0 custom triggers).
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  <strong><TermTooltip termKey="Idempotent Migration">Idempotent</TermTooltip> re-apply verified:</strong> Re-ran <code className="bg-[#F1F5F9] px-1 rounded">V001 → V008</code> twice cleanly restoring all 8 migration records; temporary test DBs auto-dropped afterward.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Portability &amp; CI status:</strong> Windows 11 clean install <strong>PASS</strong> · Linux/macOS <strong>Untested</strong> · GitHub Actions remote run <strong>Pending (A7)</strong>.
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
-            <div className="p-4 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <TestTube2 className="w-4 h-4 text-[#0F766E]" />
-                <h2 className="text-sm font-semibold text-[#0F172A]">All 8 Automated Suites (Phase C → E)</h2>
+          {showDetails && (
+            <div className="border-t border-slate-200/70 bg-slate-50/60 p-5 grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-slate-100 text-xs font-bold text-[#162447] flex justify-between">
+                  <span>Live Record Counts (V001–V004)</span>
+                  <span className="text-[#0D9488]">0 delta</span>
+                </div>
+                <table className="w-full text-left text-[11px]">
+                  <tbody className="divide-y divide-slate-100">
+                    {ROW_COUNT_PROOF.map((r) => (
+                      <tr key={r.table}>
+                        <td className="py-2 px-4 font-mono text-slate-700">{r.table}</td>
+                        <td className="py-2 px-4 font-mono text-right font-semibold text-[#162447]">{r.postCount}</td>
+                        <td className="py-2 px-4 font-mono text-right text-[#0D9488] font-bold">{r.delta}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <span className="font-mono text-xs font-bold text-emerald-700">104 / 104 PASS</span>
+
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-slate-100 text-xs font-bold text-[#162447] flex justify-between">
+                  <span>All 8 Automated Suites (Isolation)</span>
+                  <span className="text-[#0D9488]">104 / 104 PASS</span>
+                </div>
+                <table className="w-full text-left text-[11px]">
+                  <tbody className="divide-y divide-slate-100">
+                    {TEST_SUITE_RESULTS.map((s) => (
+                      <tr key={s.suite}>
+                        <td className="py-2 px-4">
+                          <div className="font-mono text-[#162447]">{s.suite}</div>
+                          <div className="text-[10px] text-slate-400">{s.label}</div>
+                        </td>
+                        <td className="py-2 px-4 font-mono text-right font-semibold text-[#0D9488] whitespace-nowrap">
+                          {s.phaseE}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[11px]">
-                <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
-                    <th className="py-2 px-3 font-semibold">Suite</th>
-                    <th className="py-2 px-3 font-semibold">Phase C</th>
-                    <th className="py-2 px-3 font-semibold">Phase E (V001–V008)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
-                  {TEST_SUITE_RESULTS.map((s) => (
-                    <tr key={s.suite}>
-                      <td className="py-2 px-3">
-                        <div className="font-mono text-[#0F172A]">{s.suite}</div>
-                        <div className="text-[10px] text-[#64748B]">{s.label}</div>
-                      </td>
-                      <td className="py-2 px-3 font-mono text-[#475569]">{s.phaseC}</td>
-                      <td className="py-2 px-3 font-mono font-semibold text-emerald-700">{s.phaseE}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* FINAL GAP SCORECARD */}
+      {/* Final Six-Gap Scorecard */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-[#0F172A]">Evidence-Based Final Gap Scorecard</h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Every status badge matches actual completed and verified work — staged items stay <strong>Partial</strong> until approved live.
+            <h2 className="text-xl font-bold text-[#162447]">Six-Gap Scorecard</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              2 Complete (GAP-01, GAP-06) · 4 Partial pending live rollout &amp; CI · 6/6 PASS in isolation.
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs text-[#334155] font-medium cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs text-slate-600 font-medium cursor-pointer">
             <input
               type="checkbox"
               checked={showTeamGaps}
               onChange={(e) => setShowTeamGaps(e.target.checked)}
-              className="rounded border-[#CBD5E1] accent-[#1E3A5F]"
+              className="rounded border-slate-300 accent-[#7C3AED]"
             />
-            <Users className="w-3.5 h-3.5 text-[#1E3A5F]" />
-            Show 2 teammate gaps (GAP-04, GAP-08)
+            <Users className="w-3.5 h-3.5 text-[#7C3AED]" />
+            Show teammate gaps (GAP-04, GAP-08)
           </label>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+        <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
-                  <th className="py-3 px-4 font-semibold">Gap ID</th>
-                  <th className="py-3 px-4 font-semibold">Original Issue</th>
-                  <th className="py-3 px-4 font-semibold">Implemented Solution</th>
-                  <th className="py-3 px-4 font-semibold">Phase</th>
-                  <th className="py-3 px-4 font-semibold">Verification Evidence</th>
-                  <th className="py-3 px-4 font-semibold">Status</th>
-                  <th className="py-3 px-4 font-semibold">Remaining Work</th>
+                <tr className="bg-slate-50 border-b border-slate-200/70 text-slate-500">
+                  <th className="py-3 px-4 font-semibold">Gap</th>
+                  <th className="py-3 px-4 font-semibold">Summary</th>
+                  <th className="py-3 px-4 font-semibold">Isolated</th>
+                  <th className="py-3 px-4 font-semibold">Live Status</th>
+                  <th className="py-3 px-4 font-semibold">Next Step</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
+              <tbody className="divide-y divide-slate-100">
                 {DATABASE_GAPS.map((g) => (
-                  <tr key={g.id} className="hover:bg-[#FAFBFD]">
-                    <td className="py-3.5 px-4 align-top">
-                      <div className="flex flex-col gap-1 items-start">
-                        <span className="font-mono font-bold text-[#1E3A5F] bg-[#F1F5F9] px-2 py-0.5 rounded">
-                          {g.id}
-                        </span>
+                  <tr key={g.id} className="hover:bg-slate-50/50">
+                    <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-bold text-[#162447]">{g.id}</span>
                         <PriorityBadge priority={g.priority} />
                       </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">{g.title}</div>
                     </td>
-                    <td className="py-3.5 px-4 align-top text-[#334155] min-w-[180px]">{g.scorecardIssue}</td>
-                    <td className="py-3.5 px-4 align-top text-[#0F172A] min-w-[190px]">{g.scorecardSolution}</td>
-                    <td className="py-3.5 px-4 align-top font-mono text-[11px] text-[#475569] whitespace-nowrap">
-                      {g.phases.map((p) => p.replace('Phase ', '')).join(', ')}
-                    </td>
-                    <td className="py-3.5 px-4 align-top text-[#475569] min-w-[180px]">{g.evidence[0]}</td>
+                    <td className="py-3.5 px-4 align-top text-slate-700 min-w-[230px]">{g.simpleImpact}</td>
                     <td className="py-3.5 px-4 align-top">
-                      <div className="flex flex-col gap-1 items-start">
-                        <EnvBadge label="Isolated: PASS" tone="emerald" />
-                        <StatusBadge status={g.status} />
-                      </div>
+                      <EnvBadge label="PASS" tone="teal" />
                     </td>
-                    <td className="py-3.5 px-4 align-top text-[#475569] min-w-[200px]">
-                      {g.remainingWork[0]}
+                    <td className="py-3.5 px-4 align-top">
+                      <StatusBadge status={g.status} />
                     </td>
+                    <td className="py-3.5 px-4 align-top text-slate-600 min-w-[200px]">{g.remainingWork[0]}</td>
                   </tr>
                 ))}
 
                 {showTeamGaps &&
                   TEAM_OTHER_GAPS.map((tg) => (
-                    <tr key={tg.id} className="bg-[#FAFBFD]/60 hover:bg-[#F8FAFC]">
-                      <td className="py-3.5 px-4 align-top">
-                        <div className="flex flex-col gap-1 items-start">
-                          <span className="font-mono font-bold text-[#475569] bg-[#E2E8F0]/70 px-2 py-0.5 rounded">
-                            {tg.id}
-                          </span>
+                    <tr key={tg.id} className="bg-slate-50/50">
+                      <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono font-bold text-slate-500">{tg.id}</span>
                           <PriorityBadge priority={tg.priority} />
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 align-top text-[#64748B]">{tg.topic}</td>
-                      <td className="py-3.5 px-4 align-top text-[#64748B] italic">Handled by another team member</td>
-                      <td className="py-3.5 px-4 align-top font-mono text-[11px] text-[#64748B]">Team</td>
-                      <td className="py-3.5 px-4 align-top text-[#64748B]">Pending teammate submission</td>
+                      <td className="py-3.5 px-4 align-top text-slate-500">{tg.topic}</td>
+                      <td className="py-3.5 px-4 align-top">
+                        <EnvBadge label="Team" tone="slate" />
+                      </td>
                       <td className="py-3.5 px-4 align-top">
                         <StatusBadge status={tg.status} />
                       </td>
-                      <td className="py-3.5 px-4 align-top text-[#64748B]">{tg.owner}</td>
+                      <td className="py-3.5 px-4 align-top text-slate-500">{tg.owner}</td>
                     </tr>
                   ))}
               </tbody>
@@ -272,37 +281,35 @@ export function SafetyScorecardPage() {
         </div>
       </section>
 
-      {/* PENDING APPROVALS A1–A8 */}
+      {/* Pending Approvals A1–A8 */}
       <section className="space-y-4">
         <div>
-          <h2 className="text-xl font-bold text-[#0F172A]">Pending Approvals Required for 6/6 Live Closure (A1–A8)</h2>
-          <p className="text-xs text-[#64748B] mt-0.5">
-            Engineering verification passed 6/6 in isolation. These approvals are required before marking live Talentra 6/6 PASS.
+          <h2 className="text-xl font-bold text-[#162447]">Pending Approvals (A1–A8)</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Required stakeholder sign-offs before live deployment and full project closure.
           </p>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+        <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
+                <tr className="bg-slate-50 border-b border-slate-200/70 text-slate-500">
                   <th className="py-3 px-4 font-semibold">ID</th>
-                  <th className="py-3 px-4 font-semibold">Decision / Action Needed</th>
+                  <th className="py-3 px-4 font-semibold">Action Needed</th>
                   <th className="py-3 px-4 font-semibold">Owner</th>
                   <th className="py-3 px-4 font-semibold">Gaps</th>
-                  <th className="py-3 px-4 font-semibold">Current Status</th>
+                  <th className="py-3 px-4 font-semibold">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
+              <tbody className="divide-y divide-slate-100">
                 {PENDING_APPROVALS.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#FAFBFD]">
-                    <td className="py-3 px-4 align-top font-mono font-bold text-[#1E3A5F]">
-                      <span className="bg-[#F1F5F9] px-2 py-0.5 rounded">{a.id}</span>
-                    </td>
-                    <td className="py-3 px-4 align-top text-[#0F172A] min-w-[260px]">{a.decision}</td>
-                    <td className="py-3 px-4 align-top font-medium text-[#334155] whitespace-nowrap">{a.owner}</td>
-                    <td className="py-3 px-4 align-top font-mono text-[11px] text-[#475569] whitespace-nowrap">{a.gaps}</td>
-                    <td className="py-3 px-4 align-top">
+                  <tr key={a.id} className="hover:bg-slate-50/50">
+                    <td className="py-3 px-4 font-mono font-bold text-[#7C3AED] whitespace-nowrap">{a.id}</td>
+                    <td className="py-3 px-4 text-slate-700 min-w-[260px]">{a.decision}</td>
+                    <td className="py-3 px-4 font-semibold text-[#162447] whitespace-nowrap">{a.owner}</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">{a.gaps}</td>
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <EnvBadge label={a.status} tone="amber" />
                     </td>
                   </tr>
@@ -310,30 +317,6 @@ export function SafetyScorecardPage() {
               </tbody>
             </table>
           </div>
-        </div>
-      </section>
-
-      {/* HONEST DISCLOSURE: UNVERIFIED & OPEN ITEMS */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-violet-600" />
-          <h2 className="text-base font-semibold text-[#0F172A]">
-            Unverified Claims &amp; Targeted-Repair Notes
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {UNVERIFIED_AND_OPEN_ITEMS.map((item) => (
-            <div key={item.id} className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-2 text-xs">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="font-mono font-bold text-[#334155] bg-[#F1F5F9] px-2 py-0.5 rounded">
-                  {item.id}
-                </span>
-                <StatusBadge status={item.badge} />
-              </div>
-              <h3 className="text-sm font-semibold text-[#0F172A]">{item.title}</h3>
-              <p className="text-[#475569] leading-relaxed">{item.note}</p>
-            </div>
-          ))}
         </div>
       </section>
     </div>

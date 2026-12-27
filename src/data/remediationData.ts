@@ -24,7 +24,15 @@ export interface GapDetail {
   status: GapStatus;
   deploymentScope: DeploymentScope;
   phases: string[];
-  /** Plain-English 8-point mentor guide */
+  phaseIds: ('A' | 'B' | 'C' | 'D' | 'E')[];
+  isolatedPass: boolean;
+  hasLiveChanges: boolean;
+  hasPendingWork: boolean;
+  /** Short plain-English card summary */
+  simpleProblem: string;
+  simpleAction: string;
+  simpleImpact: string;
+  /** Plain-English 8-point mentor guide (shown in View Details) */
   originalProblem: string;
   whyImportant: string;
   whatChanged: string;
@@ -115,6 +123,9 @@ export interface BeforeAfterCard {
   phase: string;
   status: GapStatus;
   deploymentLabel: string;
+  simpleBefore: string;
+  simpleFix: string;
+  simpleAfter: string;
   before: string;
   fix: string;
   after: string;
@@ -284,10 +295,17 @@ export const DATABASE_GAPS: GapDetail[] = [
     id: 'GAP-01',
     priority: 'P0',
     topic: 'Requirements-to-table traceability',
-    title: 'Connect Requirements, Tables, Rules & Tests',
+    title: 'Traceability',
     status: 'Completed',
     deploymentScope: 'Read-Only Verified',
     phases: ['Phase A', 'Phase E'],
+    phaseIds: ['A', 'E'],
+    isolatedPass: true,
+    hasLiveChanges: true,
+    hasPendingWork: false,
+    simpleProblem: 'Requirements, tables, rules, and tests had no shared IDs — and 29 tables were linked to the wrong requirement.',
+    simpleAction: 'Built a single REQ-001 to REQ-020 matrix linking every requirement to its tables, rules, and real test IDs.',
+    simpleImpact: 'Every change is easy to trace, broken links are zero, and open business decisions are clearly tracked.',
     originalProblem:
       'Requirements, tables, business rules, and tests existed separately without shared IDs, and 29 tables were initially mis-mapped to REQ-019.',
     whyImportant:
@@ -320,10 +338,17 @@ export const DATABASE_GAPS: GapDetail[] = [
     id: 'GAP-02',
     priority: 'P0',
     topic: 'Privacy, masking, retention and RLS',
-    title: 'Column-Level Privacy, View Security, Redaction & Secret Management',
+    title: 'Privacy & RLS',
     status: 'Partial',
     deploymentScope: 'V001–V004 Live · V005–V008 Staged',
     phases: ['Phase A', 'Phase B', 'Phase C', 'Phase E'],
+    phaseIds: ['A', 'B', 'C', 'E'],
+    isolatedPass: true,
+    hasLiveChanges: true,
+    hasPendingWork: true,
+    simpleProblem: 'A masked view could skip access rules, blocked employers saw a contact row, audit logs lacked redaction, and an HMAC key was hardcoded.',
+    simpleAction: 'Classified all 3,329 columns, removed the hardcoded secret, applied V002 live, and built V005–V007 masking, redaction, and FORCE RLS.',
+    simpleImpact: 'Sensitive user data is masked and blocked from unauthorized access across views, logs, and imports in the verified test database.',
     originalProblem:
       'No column-level privacy register; v_candidate_contact_masked lacked security_invoker; talentra_admin held excess append-only grants; blocked org saw 1 contact row (DEF-C01); audit_log/quarantine lacked JSONB PII masking; registration HMAC secret was hardcoded; FORCE RLS was 0/282.',
     whyImportant:
@@ -356,10 +381,17 @@ export const DATABASE_GAPS: GapDetail[] = [
     id: 'GAP-03',
     priority: 'P0',
     topic: 'Automated database testing',
-    title: 'In-Repository Database, RLS, Concurrency, DQ, Perf & Recovery Tests',
+    title: 'Automated Testing',
     status: 'Partial',
     deploymentScope: 'Verified in Isolation · CI Ready',
     phases: ['Phase A', 'Phase C', 'Phase D', 'Phase E'],
+    phaseIds: ['A', 'C', 'D', 'E'],
+    isolatedPass: true,
+    hasLiveChanges: false,
+    hasPendingWork: true,
+    simpleProblem: 'There were zero automated database tests in the repository, and the CI template had broken paths and Windows-only dependencies.',
+    simpleAction: 'Created 8 automated test suites (104 tests), a clean cross-platform setup runner, a 71-table lookup seed, and a fixed GitHub Actions workflow.',
+    simpleImpact: 'Teammates can verify database rules, RLS, concurrency, backup, and rollback in one command before shipping changes.',
     originalProblem:
       '0 pre-existing DB test files in cloned repos; TC-DQ06 multi-row bug; hardcoded Windows pg path; broken CI dump paths & missing reference lookup seed; no gig transition concurrency or backup RTO tests.',
     whyImportant:
@@ -367,7 +399,7 @@ export const DATABASE_GAPS: GapDetail[] = [
     whatChanged:
       'Fixed TC-DQ06 subquery bug, removed hardcoded Windows pg path, added TC-P09/TC-P10 (gig transition concurrency), TC-Q07 (quarantine PII masking), and Suite 08 (TC-G01..G12 + TC-PERF01 2.52ms). Created non-PII 71-table reference_lookups_seed.sql (1,002,906 bytes, includes offer_status, 0 PII tables). Fixed & placed GitHub Actions workflow at .github/workflows/db-quality-gates.yml.',
     howFixWorks:
-      'run_phase_de_verification.ps1 builds ephemeral template0 databases, applies V001–V008, runs strict drift check, executes all 8 suites (104 tests), runs timed pg_dump/pg_restore RTO (1.57s backup / 29.9s restore), rolls back R008..R001, re-applies V001..V008 twice, checks live OLTP↔OLAP drift read-only, verifies live row preservation, and drops temp DBs cleanly.',
+      'run_phase_de_verification.ps1 / verify_clean_setup.mjs build ephemeral template0 databases, apply V001–V008, run strict drift check, execute all 8 suites (104 tests), run timed pg_dump/pg_restore RTO (2.28s backup / 28.02s restore), roll back R008..R001, re-apply V001..V008 twice, check app-role FORCE RLS compatibility, and drop temp DBs cleanly.',
     recordsAffected: 'Zero live Talentra records touched. All 104 write/race/recovery tests executed strictly on ephemeral isolated databases.',
     whereToVerify: {
       visibleIn: 'Repository',
@@ -390,10 +422,17 @@ export const DATABASE_GAPS: GapDetail[] = [
     id: 'GAP-05',
     priority: 'P1',
     topic: 'Business rules, functions, triggers and state transitions',
-    title: 'PL/pgSQL Lookup Fixes, Gig/App/Offer/Job State Guards & Race Tests',
+    title: 'Business Rules',
     status: 'Partial',
     deploymentScope: 'V001–V004 Live · V006–V007 Staged',
     phases: ['Phase A', 'Phase B', 'Phase C', 'Phase E'],
+    phaseIds: ['A', 'B', 'C', 'E'],
+    isolatedPass: true,
+    hasLiveChanges: true,
+    hasPendingWork: true,
+    simpleProblem: '11 database functions checked wrong status codes, and applications, gigs, jobs, and offers allowed invalid status jumps.',
+    simpleAction: 'Fixed all 11 functions live (V001–V004) and added status-transition triggers plus lock-safe gig checks in V006–V007.',
+    simpleImpact: 'Refunds, outreach blocks, and overlap rules work reliably, and illegal status jumps are rejected automatically in tests.',
     originalProblem:
       '11 PL/pgSQL lookup-code bugs, PUBLIC EXECUTE on partition DDL, missing job_application transition guard (DEF-C02), broken gig_assignment transition logic (inverted is_window_blocking & READ COMMITTED stale join race), and missing offer/job transition triggers.',
     whyImportant:
@@ -426,10 +465,17 @@ export const DATABASE_GAPS: GapDetail[] = [
     id: 'GAP-06',
     priority: 'P1',
     topic: 'Table inventory and workflow coverage',
-    title: 'Refreshed 284-Table Audit, Ownership & Measured Workload Plan',
+    title: 'Table Audit',
     status: 'Completed',
     deploymentScope: 'Read-Only Verified',
     phases: ['Phase A', 'Phase E'],
+    phaseIds: ['A', 'E'],
+    isolatedPass: true,
+    hasLiveChanges: true,
+    hasPendingWork: false,
+    simpleProblem: 'No up-to-date audit showed which tables were actively used, reference lookups, historical logs, or planned for later.',
+    simpleAction: 'Audited all 284 cataloged relations read-only, added owners and dispositions, fixed REQ-019 links, and measured top table sizes.',
+    simpleImpact: 'The team has a clear map of what is live vs. planned before making indexing, partitioning, or cleanup decisions.',
     originalProblem:
       'Original 281-table inventory predated schema_migrations and V005 quarantine tables, contained 29 mis-mapped REQ-019 rows, and lacked ownership/disposition decisions and measured pg_stat_user_tables workload evidence.',
     whyImportant:
@@ -460,10 +506,17 @@ export const DATABASE_GAPS: GapDetail[] = [
     id: 'GAP-07',
     priority: 'P2',
     topic: 'Data dictionary, golden dataset and import validation',
-    title: '100% Comments (V008), Strict Drift, Expanded Golden Data & Recon',
+    title: 'Data Validation',
     status: 'Partial',
     deploymentScope: 'V005 & V008 Staged in Isolation',
     phases: ['Phase A', 'Phase D', 'Phase E'],
+    phaseIds: ['A', 'D', 'E'],
+    isolatedPass: true,
+    hasLiveChanges: false,
+    hasPendingWork: true,
+    simpleProblem: 'Zero live columns had descriptions, no drift checker or golden dataset existed, and bad bulk imports had no quarantine table.',
+    simpleAction: 'Generated 100% column comments (V008), strict zero-drift checking, expanded synthetic data, PII-masked quarantine (V005), and OLAP recon.',
+    simpleImpact: 'Bad imports stay isolated from live tables, schema changes are caught early, and warehouse drift is surfaced automatically.',
     originalProblem:
       '0 / 3,312 live columns had COMMENT ON descriptions; 5 schema_migrations columns were unclassified; golden dataset lacked key edge cases; quarantine stored cleartext PII; no automated OLTP↔OLAP reconciliation checker existed.',
     whyImportant:
@@ -685,7 +738,7 @@ export const REMEDIATION_PHASES: PhaseDetail[] = [
       'Live deployment approvals A1–A8 (DB Owner, Legal/DPO, Product, Architecture, DevOps, Data/ETL), GitHub remote CI run (A7), and Linux/macOS laptop testing (not yet executed locally).',
     before: '0/6 live PASS; hardcoded secret, 29 bad REQ-019 links, 0 comments, broken gig transitions, TC-DQ06 bug, broken CI paths.',
     after: '6/6 isolated engineering remediations verified (104/104 PASS, strict ZERO_DRIFT, RTO & rollback verified); live Talentra preserved untouched (V001–V004).',
-    result: '104/104 automated checks PASS in isolation. Honest live scorecard stays 0/6 Live PASS (6/6 Partial) until approvals A1–A8 are signed off.',
+    result: '104/104 automated checks PASS in isolation. Scorecard: 2/6 Completed (GAP-01, GAP-06) · 4/6 Partial pending approvals A1–A8 (6/6 engineering PASS in isolation).',
     evidence: [
       'database-remediation/phase-e/migrations/V006–V008 & rollback/R006–R008',
       'database-remediation/phase-e/PHASE-E-FINAL-VERIFICATION.md & APPROVALS_AND_DECISIONS_REQUIRED.md',
@@ -858,11 +911,14 @@ export const VERIFIED_RULE_EXAMPLES: VerifiedRuleExample[] = [
 export const BEFORE_AFTER_CARDS: BeforeAfterCard[] = [
   {
     id: 'BA-PRIVACY',
-    area: 'Privacy',
+    area: 'Privacy & Access',
     gapId: 'GAP-02',
     phase: 'Phases A, B & E',
     status: 'Partial',
     deploymentLabel: 'V002 Live · V005–V007 Staged',
+    simpleBefore: 'Blocked employers could read a contact row, sensitive logs lacked redaction, and an HMAC key was hardcoded.',
+    simpleFix: 'Removed the hardcoded secret, hardened the view live (V002), and added block RLS, redaction, and FORCE RLS (V005–V007).',
+    simpleAfter: 'Blocked callers receive 0 rows and sensitive JSON keys become [REDACTED] in the verified test environment.',
     before: 'Hardcoded HMAC secret; unclassified cols; view lacked security_invoker; blocked org leaked 1 row; audit/quarantine JSON unredacted; 0 FORCE RLS.',
     fix: 'cryptoKeys.ts (AES-256-GCM + HMAC); 3,329-col register; V002 live; V005 PII mask; V006 block RLS; V007 audit redaction & FORCE RLS 276/276.',
     after: '100% isolated controls PASS (TC-R16/Q07/G07–G09/G12). Pending live approval A1, Legal DPDP A3, and prod secret keys A6.',
@@ -874,20 +930,26 @@ export const BEFORE_AFTER_CARDS: BeforeAfterCard[] = [
     phase: 'Phases A, B, C & E',
     status: 'Partial',
     deploymentLabel: 'V001–V004 Live · V006–V007 Staged',
+    simpleBefore: 'Invalid status transitions (like Applied → Hired) could be allowed, and 11 functions checked wrong status names.',
+    simpleFix: 'Fixed all 11 lookup bugs live (V001–V004) and added transition validation triggers in V006–V007.',
+    simpleAfter: 'Invalid transitions are rejected with error 23514 in the verified test environment and overlap guards stay safe.',
     before: '11 PL/pgSQL bugs; PUBLIC DDL; direct APPLIED→HIRED allowed; broken gig transitions & stale lock join; missing offer/job guards.',
     fix: 'V001–V004 live; V006 job_application trigger; V007 lock-safe gig fn + gig/offer/job transition triggers.',
     after: 'All 11 bugs fixed live; all transition & race checks PASS isolated (TC-P09/P10, TC-G01..G06, G11). Pending A1, A2, A4.',
   },
   {
     id: 'BA-TESTING',
-    area: 'Database Testing',
+    area: 'Automated Testing',
     gapId: 'GAP-03',
     phase: 'Phases C, D & E',
     status: 'Partial',
     deploymentLabel: '104/104 Isolation · CI Ready',
+    simpleBefore: 'Zero automated database tests existed in the repository to catch broken rules or data leaks.',
+    simpleFix: 'Built 8 test suites (104 tests), a portable clean-setup script, a 71-table lookup seed, and a fixed CI workflow.',
+    simpleAfter: '104/104 tests pass in isolation on Windows 11 with backup/restore and rollback checks included.',
     before: '0 repo DB tests; TC-DQ06 bug; hardcoded Windows pg path; broken CI paths & missing lookup seed.',
     fix: 'Fixed TC-DQ06 & pg path; added TC-P09/P10, Q07, Suite 08 & TC-PERF01; built 71-table lookup seed & .github/workflows/db-quality-gates.yml.',
-    after: '104 / 104 PASS (2.52ms perf); backup=1.57s, restore RTO=29.9s; R008..R001 rollback & re-apply ×2 PASS. Pending remote CI A7.',
+    after: '104 / 104 PASS (2.52ms perf); backup=2.28s, restore RTO=28.02s; R008..R001 rollback & re-apply ×2 PASS. Pending remote CI A7.',
   },
   {
     id: 'BA-TRACE',
@@ -896,28 +958,37 @@ export const BEFORE_AFTER_CARDS: BeforeAfterCard[] = [
     phase: 'Phases A & E',
     status: 'Completed',
     deploymentLabel: 'Read-Only Verified',
+    simpleBefore: 'Requirements, tables, rules, and tests had no shared IDs, and 29 tables pointed to the wrong requirement.',
+    simpleFix: 'Generated a verified REQ-001 to REQ-020 matrix and corrected every mis-mapped REQ-019 table.',
+    simpleAfter: 'Every requirement maps cleanly to real tables, rules, and test IDs with zero broken references.',
     before: 'No shared IDs linking requirements, tables, rules & tests; 29 tables mis-mapped to REQ-019.',
     fix: 'Generated REQ-001..020 → Table/Col → BR → Test ID matrix; fixed all 29 REQ-019 links (bad=0); flagged REQ-011/017/018/019.',
     after: 'Zero broken test IDs (113 discovered); full traceability refreshed. Pending Legal A3 (REQ-011) & Product A4 (REQ-017).',
   },
   {
     id: 'BA-INVENTORY',
-    area: 'Table Inventory',
+    area: 'Table Audit',
     gapId: 'GAP-06',
     phase: 'Phases A & E',
     status: 'Completed',
     deploymentLabel: 'Read-Only Verified',
+    simpleBefore: 'The older table list missed new migration and import tables and had no ownership or workload stats.',
+    simpleFix: 'Refreshed the 284-relation catalog directly from PostgreSQL with owners, dispositions, and table sizes.',
+    simpleAfter: 'The team has one accurate inventory separating live, reference, historical, and planned tables.',
     before: '281-row inventory missed migration/quarantine tables, had 29 bad REQ-019 links, and lacked ownership/workload stats.',
     fix: 'Refreshed 284-row catalog with owner_domain & disposition + measured pg_stat_user_tables plan (TABLE_AUDIT_INDEX_PARTITION_PLAN.md).',
     after: '284 relations verified & mapped cleanly; DISC-10 refuted (0/272). Pending Product/Arch sign-off A5 (69 planned tables & ISS-018/019).',
   },
   {
     id: 'BA-DICT',
-    area: 'Data Dictionary',
+    area: 'Data Validation',
     gapId: 'GAP-07',
     phase: 'Phases A, D & E',
     status: 'Partial',
     deploymentLabel: 'V005 & V008 Staged in Isolation',
+    simpleBefore: 'Live columns had no descriptions, bad imports had no holding table, and warehouse drift was unchecked.',
+    simpleFix: 'Added 100% column comments (V008), strict drift checking, PII-masked quarantine (V005), and OLAP recon.',
+    simpleAfter: 'Isolated schema shows ZERO_DRIFT and bad rows stay quarantined; live OLAP recon flagged 5 real drifts for ETL.',
     before: '0 comments, 5 unclassified cols, incomplete golden seed, cleartext quarantine PII, no OLTP↔OLAP checker.',
     fix: 'V008 100% COMMENT ON (3,329 cols); strict ZERO_DRIFT check; expanded golden seed; PII-masked V005; read-only recon script.',
     after: 'Strict ZERO_DRIFT (100% comments, 0 unclassified); 12/12 DQ & 7/7 quarantine PASS; 5 live OLAP drifts flagged. Pending A1 & A8.',
@@ -1011,149 +1082,112 @@ export const TEST_SUITE_RESULTS = [
 export const PRESENTATION_SLIDES: PresentationSlide[] = [
   {
     id: 1,
-    tag: '01 · Intro',
-    title: 'Talentra Database Remediation (Phases A–E)',
-    durationSec: 15,
-    highlightMetric: { label: 'Live DB Rows Preserved', value: '22.06M', note: '0 delta across verified tables' },
+    tag: '01 · Goal & Scope',
+    title: 'Talentra Database Progress',
+    durationSec: 20,
+    highlightMetric: { label: 'Gaps Reviewed', value: '6 DB', note: 'Across Phases A–E' },
     bullets: [
-      'Objective: close the 6 database-related DDD gaps safely without disrupting existing records.',
-      '2 other platform gaps (GAP-04 OpenAPI, GAP-08 ADRs/Health) are owned by teammates.',
-      'This dashboard is 100% static and backed strictly by verified Phase A–E evidence.',
+      'Reviewed PostgreSQL 18.7 against Talencia’s DDD playbook.',
+      'Focused on 6 database gaps: traceability, privacy, testing, rules, audit, and validation.',
+      'Teammates own the 2 non-database gaps (GAP-04 and GAP-08).',
     ],
     speakerNotes:
-      'Hi everyone — this is a 2 to 3 minute walkthrough of how I addressed the 6 database-related gaps in Talentra across Phases A to E, while keeping all 22 million records intact. Two non-database gaps, GAP-04 and GAP-08, are handled by teammates.',
+      'Hi everyone. Over five phases, I reviewed and strengthened Talentra’s PostgreSQL database across six key gaps, while teammates handled the two non-database gaps.',
   },
   {
     id: 2,
-    tag: '02 · The 6 Gaps',
-    title: 'Scope: Six PostgreSQL Gaps We Addressed',
-    durationSec: 15,
+    tag: '02 · Data Safety',
+    title: 'Zero Existing Rows Were Modified',
+    durationSec: 20,
+    highlightMetric: { label: 'Row Delta (Live)', value: '0', note: '~22.06M rows preserved' },
     bullets: [
-      'GAP-01 (P0): Requirements-to-table traceability (REQ-001..REQ-020).',
-      'GAP-02 (P0): 4-tier privacy register, masked view security & block RLS.',
-      'GAP-03 (P0): Automated DB test suites (88 tests) & staged CI quality gate.',
-      'GAP-05 (P1): PL/pgSQL lookup fixes, least privilege & status-transition guards.',
-      'GAP-06 (P1): 281-table Live vs Planned inventory audit (Completed).',
-      'GAP-07 (P2): Dictionary drift check, golden dataset & import quarantine.',
+      'Database rules (views, functions, triggers) update separately from stored rows.',
+      'Every risky test ran inside disposable isolated copies of the database.',
+      'Only V001–V004 are live; V005–V008 wait for approval before running live.',
     ],
     speakerNotes:
-      'Here are the six database gaps: three P0 priorities for traceability, privacy, and automated testing; two P1 priorities for business rules and table inventory; and one P2 priority for data dictionary validation and safe import quarantine.',
+      'A common question is whether existing records were changed. No — PostgreSQL keeps rules separate from rows, and all write tests ran strictly in temporary test databases.',
   },
   {
     id: 3,
-    tag: '03 · Phase A',
-    title: 'Phase A — Read-Only Database Audit',
-    durationSec: 20,
-    highlightMetric: { label: 'Relations Audited', value: '281', note: '51 Live · 134 Ref · 27 Hist · 69 Planned' },
+    tag: '03 · Phases A & B',
+    title: 'Audit & Safe Live Fixes (V001–V004)',
+    durationSec: 25,
+    highlightMetric: { label: 'Live Fixes', value: '14', note: '11 functions + 3 security' },
     bullets: [
-      'Ran 100% read-only (default_transaction_read_only = on) on PostgreSQL 18.7 (4,875 MB).',
-      'Classified 3,307 logical columns into 4 privacy tiers with zero personal values read.',
-      'Confirmed 24 issues (ISS-001..024): 11 hard PL/pgSQL lookup bugs, view bypass & PUBLIC DDL.',
-      'Refuted DISC-10 locally (0/272 sequences out of sync). Marked DISC-05 Unverified.',
+      'Phase A audited 284 cataloged relations and classified 3,329 columns read-only.',
+      'Phase B fixed 11 broken status-lookup functions and hardened views and grants.',
+      'Applied V001–V004 live with exact matching row counts before and after.',
     ],
     speakerNotes:
-      'In Phase A, I didn’t touch a single row. I ran a read-only audit of all 281 relations and 3,307 columns, classified privacy tiers, and verified 24 real issues — including all 8 previously reported lookup bugs plus 3 new breaking ones.',
+      'In Phase A, I audited the schema read-only. In Phase B, I fixed eleven broken functions and three security gaps, tested rollbacks in isolation, and applied V001 through V004 safely.',
   },
   {
     id: 4,
-    tag: '04 · Phase B',
-    title: 'Phase B — Versioned Fixes (V001–V004 Live)',
+    tag: '04 · Phases C & D',
+    title: 'Automated Testing & Data Validation',
     durationSec: 20,
-    highlightMetric: { label: 'Issues Fixed Live', value: '14', note: '0 business rows altered' },
+    highlightMetric: { label: 'Catalog Drift', value: '0', note: 'ZERO_DRIFT in isolation' },
     bullets: [
-      'V001: Added public.schema_migrations & consolidated earlier hotfixes.',
-      'V002: Enabled security_invoker=true on v_candidate_contact_masked & revoked excess grants.',
-      'V003 & V004: Fixed all 11 PL/pgSQL lookup bugs (refunds, outreach blocks, immutability).',
-      'Tested forward, rollback (R004→R001) & re-apply ×2 on isolated DB before applying live.',
+      'Phase C replaced zero repo tests with repeatable suites that caught 2 real bugs.',
+      'Phase D added strict drift checks, synthetic golden data, and import quarantine (V005).',
+      'Read-only reconciliation flagged 5 real warehouse drifts for the ETL team.',
     ],
     speakerNotes:
-      'In Phase B, I wrote four reversible migrations, V001 to V004. I tested forward, rollback, and double re-apply in an isolated database first — then applied them to local Talentra with zero data loss and clean backend builds.',
+      'We had zero database tests in the repository before Phase C. Building those tests caught real defects, and Phase D added drift checking, fake golden data, and safe import quarantine.',
   },
   {
     id: 5,
-    tag: '05 · Phase C',
-    title: 'Phase C — Automated Testing Caught 2 Real Bugs',
-    durationSec: 20,
-    highlightMetric: { label: 'Phase C Baseline', value: '68 / 70', note: 'Honest failures surfaced defects' },
+    tag: '05 · Phase E',
+    title: 'Full Verification & Team Portability',
+    durationSec: 25,
+    highlightMetric: { label: 'Isolated Tests', value: '104/104', note: '8 suites passing' },
     bullets: [
-      'Verified 0 pre-existing DB tests existed in repos (external “130 tests” not found).',
-      'Built run_db_tests.ps1 with 5 suites: constraints, RLS, transitions, regressions, concurrency.',
-      'Caught DEF-C01 (TC-R16): blocked org could still read 1 masked contact row.',
-      'Caught DEF-C02 (TC-S16): job_application allowed direct APPLIED → HIRED jump.',
+      'V005–V008 verified in isolation: privacy masking, state guards, redaction, and comments.',
+      'Backup/restore (2.28s / 28.02s), rollback R008→R001, and double re-apply all passed.',
+      'Removed hardcoded secrets & paths; Windows clean install passed with TEAM-SETUP-GUIDE.md.',
     ],
     speakerNotes:
-      'Phase C proved why automated testing matters. No DB tests existed in the repo, so I built 70 tests across 5 suites. 68 passed — and the 2 failures caught two genuine issues: a blocked-employer contact leak and a missing status-transition guard.',
+      'In Phase E, all 104 tests passed on a clean Windows install without needing any production dump. We also verified full rollback and re-apply, and documented team setup.',
   },
   {
     id: 6,
-    tag: '06 · Phase D',
-    title: 'Phase D — Dictionary Drift, Golden Data & Quarantine',
-    durationSec: 15,
-    highlightMetric: { label: 'Structural Drift', value: '0', note: '274 tables / 3,312 cols matched' },
+    tag: '06 · Before & After',
+    title: 'Key Improvements That Matter',
+    durationSec: 20,
     bullets: [
-      'Built read-only dictionary exporter & CI drift checker (ZERO_STRUCTURAL_DRIFT).',
-      'Created synthetic golden_dataset.sql (@example.test, aborts if user_account > 500).',
-      'Staged V005 import quarantine tables + fn_safe_import_candidates (6/6 tests PASS).',
-      'Added 12 data-quality checks across 6 dimensions (12/12 PASS in isolation).',
+      'Invalid status jumps (like Applied → Hired) are now blocked in tests.',
+      'Blocked employers see 0 contact rows; sensitive JSON logs are redacted.',
+      'Every requirement now links cleanly to real tables, rules, and tests.',
     ],
     speakerNotes:
-      'In Phase D, I tackled data validation: an automatic dictionary drift check showing zero structural drift, a small zero-PII golden dataset, 12 six-dimension quality checks, and V005 quarantine tables so bad bulk imports never hit live data.',
+      'In plain terms: invalid status jumps are blocked, blocked employers can no longer view contacts, sensitive logs are redacted, and every requirement traces to real tests.',
   },
   {
     id: 7,
-    tag: '07 · Phase E',
-    title: 'Phase E — Final Remediation & Recovery Drill',
+    tag: '07 · Honest Scorecard',
+    title: '6/6 Isolated PASS · 2 Live Complete · 4 Partial',
     durationSec: 20,
-    highlightMetric: { label: 'All 8 Suites (Isolation)', value: '104 / 104', note: '0 failed with V001–V008' },
+    highlightMetric: { label: 'Isolated Score', value: '6 / 6', note: '2 Live Complete · 4 Partial' },
     bullets: [
-      'Removed hardcoded HMAC secret (cryptoKeys.ts) & fixed all 29 REQ-019 table mappings.',
-      'V005–V008 verified in isolation: PII masking, DEF-C01/C02, lock-safe gig/offer/job guards, audit redaction, FORCE RLS (276/276), 100% comments.',
-      'Timed backup (1.57s) / restore RTO (29.9s), full rollback R008→R001 & double re-apply V001→V008 PASS.',
-      '71-table lookup seed & .github/workflows/db-quality-gates.yml ready; V005–V008 await approval A1.',
+      'Complete: GAP-01 (Traceability) and GAP-06 (Table Audit) — read-only verified.',
+      'Partial: GAP-02, GAP-03, GAP-05, and GAP-07 — pass in isolation, pending rollout/CI.',
+      'Linux/macOS testing and remote GitHub Actions CI are honestly marked pending.',
     ],
     speakerNotes:
-      'In final remediation, I completed all engineering fixes across V005 to V008 plus cryptoKeys.ts. Running all 8 suites in isolation hit 104 out of 104 passing with 0 drift and 2.52ms RLS query latency, alongside timed backup/restore and full rollback R008 back to R001. V005 through V008 remain safely staged awaiting approvals A1 to A8.',
+      'On our honest scorecard, all six gaps pass engineering checks in isolation. Two are fully complete today, and four stay Partial until V005 to V008 deploy live and CI runs remotely.',
   },
   {
     id: 8,
-    tag: '08 · pgAdmin',
-    title: 'How Existing Records Stayed Unchanged',
-    durationSec: 20,
-    bullets: [
-      'PostgreSQL stores two separate things: (1) Stored Rows and (2) Rules & Metadata.',
-      'Updating a view, grant, function, or trigger upgrades the rules without rewriting rows.',
-      'Check V001–V004 live in pgAdmin; check tests, drift, V005–V008 & recon JSON in the repo.',
-      'Unchanged row counts prove safety — automated recon caught 5 live OLAP drifts (ISS-022).',
-    ],
-    speakerNotes:
-      'A common mentor question is: how did you fix database bugs without changing 22 million rows? PostgreSQL keeps rows separate from rules like views, triggers, functions, and RLS policies. Remember: unchanged row counts prove we didn’t lose data — automated tests and reconciliation prove whether the rules and warehouse actually match.',
-  },
-  {
-    id: 9,
-    tag: '09 · Scorecard',
-    title: 'Honest Scorecard: Isolated vs Live Status',
+    tag: '08 · Next Steps',
+    title: 'Pending Approvals (A1–A8)',
     durationSec: 15,
     bullets: [
-      'Isolated Engineering Verification: 6 / 6 PASS (104/104 tests, strict ZERO_DRIFT, RTO verified).',
-      'Completed (2 / 6): GAP-01 (Traceability matrix) & GAP-06 (284-table audit & workload plan).',
-      'Partial (4 / 6): GAP-02, GAP-03, GAP-05, GAP-07 (pending V005–V008 live deploy A1 & remote CI A7).',
-      'Downstream approvals tracked with owners: A1–A8 (DB Owner, Legal/DPO, Product, DevOps, Data/ETL).',
+      'DB Owner (A1, A2): Approve V005–V008 rollout & optional 22-row gig flag cleanup.',
+      'Legal & Product (A3–A5): DPDP retention, role codes, and 69 planned tables.',
+      'DevOps & Data (A6–A8): Prod keys, remote GitHub CI, and OLAP backfill.',
     ],
     speakerNotes:
-      'To stay completely honest: engineering verification in isolation is 6 out of 6 passing with 104 automated tests. On the live scorecard, 2 gaps — GAP-01 traceability and GAP-06 table inventory — are fully Completed with zero database writes needed. The other 4 stay Partial until V005 through V008 are approved for live Talentra and GitHub Actions CI runs remotely.',
-  },
-  {
-    id: 10,
-    tag: '10 · Next Steps',
-    title: 'Ready for Sign-Off & Safe Rollout (A1–A8)',
-    durationSec: 15,
-    bullets: [
-      '1. DB Owner (A1/A2): Approve applying V005–V008 after backup + decide 22-row gig flag repair.',
-      '2. Legal/DPO (A3) & Product (A4/A5): Sign off DPDP retention, TPO/EMPLOYER codes & 69 planned tables.',
-      '3. DevOps (A6/A7): Provision prod HMAC/ENC keys & commit .github/workflows/db-quality-gates.yml.',
-      '4. Data/ETL (A8): Repair NULL watermarks, backfill OLAP drift & coordinate GAP-04/08 owners.',
-    ],
-    speakerNotes:
-      'Everything is tested, reversible, and ready. With sign-off on A1 through A8 across DB Owner, Legal, Product, DevOps, and Data teams, we can safely roll out V005 to V008 and close all six database gaps live alongside the teammates handling GAP-04 and GAP-08.',
+      'Everything is tested and ready for review. Once stakeholders sign off on A1 through A8, we can deploy safely and finish the remaining live items. Happy to answer questions!',
   },
 ];

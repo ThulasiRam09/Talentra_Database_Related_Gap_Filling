@@ -1,27 +1,41 @@
 import { useMemo, useState } from 'react';
 import {
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Database,
   FolderGit2,
-  Info,
   Users,
 } from 'lucide-react';
 import {
   DATABASE_GAPS,
   TEAM_OTHER_GAPS,
   type GapDetail,
-  type GapStatus,
-  type Priority,
 } from '../data/remediationData';
-import { EnvBadge, PriorityBadge, ScopeBadge, StatusBadge } from './StatusBadge';
+import { EnvBadge, PriorityBadge, StatusBadge } from './StatusBadge';
 
-interface GapsPageProps {
-  initialExpandedGap?: string | null;
+type StatusFilter = 'ALL' | 'ISOLATION' | 'PARTIAL' | 'PENDING' | 'LIVE';
+type PhaseFilter = 'ALL' | 'A' | 'B' | 'C' | 'D' | 'E';
+
+const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
+  { id: 'ALL', label: 'All gaps' },
+  { id: 'ISOLATION', label: 'Completed in isolation' },
+  { id: 'PARTIAL', label: 'Partially completed' },
+  { id: 'PENDING', label: 'Pending' },
+  { id: 'LIVE', label: 'Live deployed' },
+];
+
+const PHASE_FILTERS: PhaseFilter[] = ['ALL', 'A', 'B', 'C', 'D', 'E'];
+
+function matchesStatus(gap: GapDetail, filter: StatusFilter): boolean {
+  if (filter === 'ALL') return true;
+  if (filter === 'ISOLATION') return gap.isolatedPass;
+  if (filter === 'PARTIAL') return gap.status === 'Partial';
+  if (filter === 'PENDING') return gap.hasPendingWork;
+  if (filter === 'LIVE') return gap.hasLiveChanges;
+  return true;
 }
 
-function GapCard({
+function SimpleGapCard({
   gap,
   expanded,
   onToggle,
@@ -32,146 +46,118 @@ function GapCard({
 }) {
   return (
     <article
-      className={`bg-white border rounded-2xl transition-all overflow-hidden ${
-        expanded ? 'border-[#1E3A5F] shadow-sm' : 'border-[#E2E8F0] hover:border-[#94A3B8]'
+      className={`bg-white border rounded-2xl transition-all flex flex-col justify-between overflow-hidden shadow-xs ${
+        expanded ? 'border-[#7C3AED]/60 ring-2 ring-violet-100' : 'border-slate-200/80 hover:border-slate-300'
       }`}
     >
-      {/* Header / Clickable Trigger */}
-      <button
-        type="button"
-        onClick={onToggle}
-        className="w-full text-left p-5 flex items-start justify-between gap-4 hover:bg-[#FAFBFD] transition-colors"
-      >
-        <div className="space-y-2 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono text-xs font-bold text-[#1E3A5F] bg-[#F1F5F9] px-2.5 py-0.5 rounded">
-              {gap.id}
-            </span>
-            <PriorityBadge priority={gap.priority} />
-            <StatusBadge status={gap.status} />
-            <EnvBadge label="Isolated: PASS" tone="emerald" />
-            {gap.status === 'Completed' ? (
-              <EnvBadge label="Live: COMPLETE" tone="emerald" />
-            ) : (
-              <EnvBadge label="Live: PARTIAL" tone="amber" />
-            )}
-            <ScopeBadge scope={gap.deploymentScope} />
-            <span className="text-[11px] font-mono text-[#64748B]">
-              {gap.phases.join(' · ')}
-            </span>
+      <div className="p-5 sm:p-6 space-y-4">
+        {/* Card Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-mono text-xs font-bold text-[#162447] bg-[#162447]/6 px-2.5 py-0.5 rounded-full">
+                {gap.id}
+              </span>
+              <PriorityBadge priority={gap.priority} />
+              <span className="text-[11px] font-medium text-slate-400">
+                Phases {gap.phaseIds.join(', ')}
+              </span>
+            </div>
+            <h2 className="text-lg font-bold text-[#162447] pt-0.5">{gap.title}</h2>
           </div>
-          <h3 className="text-base font-semibold text-[#0F172A]">{gap.title}</h3>
-          <p className="text-xs text-[#64748B]">{gap.topic}</p>
+          <StatusBadge status={gap.status} />
         </div>
 
-        <span className="p-1.5 rounded-lg bg-[#F1F5F9] text-[#475569] shrink-0 mt-1">
-          {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </span>
-      </button>
+        {/* 4 Concise Answers */}
+        <div className="space-y-3 text-xs leading-relaxed">
+          <div className="rounded-xl bg-rose-50/50 border border-rose-100 p-3">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-rose-700 mb-0.5">
+              What was the problem?
+            </div>
+            <p className="text-slate-700">{gap.simpleProblem}</p>
+          </div>
 
-      {/* Expanded 8-Question Explanation */}
+          <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#162447] mb-0.5">
+              What did I do?
+            </div>
+            <p className="text-slate-700">{gap.simpleAction}</p>
+          </div>
+
+          <div className="rounded-xl bg-teal-50/50 border border-teal-100 p-3">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#0D9488] mb-0.5">
+              How did it help?
+            </div>
+            <p className="text-slate-800">{gap.simpleImpact}</p>
+          </div>
+        </div>
+
+        {/* Current Status Row + View Details Button */}
+        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <EnvBadge label="Isolated: PASS" tone="teal" />
+            <EnvBadge
+              label={gap.status === 'Completed' ? 'Live: Complete' : 'Live: Partial'}
+              tone={gap.status === 'Completed' ? 'teal' : 'purple'}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggle}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-[#7C3AED] text-xs font-semibold transition-colors"
+          >
+            {expanded ? 'Hide Details' : 'View Details'}
+            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Expandable Technical Evidence */}
       {expanded && (
-        <div className="border-t border-[#E2E8F0] p-5 space-y-5 bg-[#FAFBFD]/60">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-rose-700 mb-1.5">
-                1. What was the original problem?
+        <div className="border-t border-violet-100 bg-slate-50/80 p-5 sm:p-6 space-y-4 text-xs leading-relaxed">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5">
+              <div className="inline-flex items-center gap-1.5 font-semibold text-[#162447] mb-1">
+                <Database className="w-3.5 h-3.5 text-[#0D9488]" /> pgAdmin 4
               </div>
-              <p className="text-[#334155]">{gap.originalProblem}</p>
+              <p className="text-slate-600">{gap.whereToVerify.pgAdmin}</p>
             </div>
-
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1.5">
-                2. Why was it important?
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5">
+              <div className="inline-flex items-center gap-1.5 font-semibold text-[#162447] mb-1">
+                <FolderGit2 className="w-3.5 h-3.5 text-[#7C3AED]" /> Repository Evidence
               </div>
-              <p className="text-[#334155]">{gap.whyImportant}</p>
-            </div>
-
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#1E3A5F] mb-1.5">
-                3. What did I change?
-              </div>
-              <p className="text-[#334155]">{gap.whatChanged}</p>
-            </div>
-
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#0F766E] mb-1.5">
-                4. How does the fix work?
-              </div>
-              <p className="text-[#334155]">{gap.howFixWorks}</p>
+              <p className="text-slate-600 font-mono text-[11px] break-words">{gap.whereToVerify.repository}</p>
             </div>
           </div>
 
-          {/* 5. Records Affected */}
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs leading-relaxed flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold uppercase tracking-wider text-[10px] text-emerald-800 block mb-0.5">
-                5. Were existing records affected?
-              </span>
-              <p className="text-emerald-950">{gap.recordsAffected}</p>
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Verified Technical Evidence
             </div>
+            <ul className="space-y-1 text-slate-700">
+              {gap.evidence.map((e) => (
+                <li key={e} className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0D9488] mt-1.5 shrink-0" />
+                  <span>{e}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* 6. Where to Verify */}
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3 text-xs leading-relaxed">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#1E3A5F]">
-                6. Where can I verify the fix?
-              </span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F1F5F9] text-[#334155]">
-                Visible in: {gap.whereToVerify.visibleIn}
-              </span>
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
+              Records Impact &amp; Remaining Work
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-3">
-                <div className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] mb-1">
-                  <Database className="w-3.5 h-3.5 text-[#1E3A5F]" /> pgAdmin 4
-                </div>
-                <p className="text-[#475569]">{gap.whereToVerify.pgAdmin}</p>
-              </div>
-              <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-3">
-                <div className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] mb-1">
-                  <FolderGit2 className="w-3.5 h-3.5 text-[#0F766E]" /> Repository / Files
-                </div>
-                <p className="text-[#475569] font-mono text-[11px] break-words">{gap.whereToVerify.repository}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* 7. Evidence & 8. Current Status */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-2">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                7. What evidence confirms the result?
-              </div>
-              <ul className="space-y-1.5 text-[#334155]">
-                {gap.evidence.map((e) => (
-                  <li key={e} className="flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
-                    <span>{e}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#475569]">
-                  8. Current status &amp; remaining work
-                </span>
-                <StatusBadge status={gap.status} />
-              </div>
-              <p className="text-[#0F172A] font-medium">{gap.statusSummary}</p>
-              <ul className="space-y-1 text-[#475569] pt-1">
-                {gap.remainingWork.map((r) => (
-                  <li key={r} className="flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
-                    <span>{r}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <p className="text-slate-600">{gap.recordsAffected}</p>
+            <ul className="space-y-1 text-slate-700 pt-1">
+              {gap.remainingWork.map((r) => (
+                <li key={r} className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] mt-1.5 shrink-0" />
+                  <span>{r}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}
@@ -179,107 +165,112 @@ function GapCard({
   );
 }
 
-export function GapsPage({ initialExpandedGap }: GapsPageProps) {
-  const [priorityFilter, setPriorityFilter] = useState<'ALL' | Priority>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | GapStatus>('ALL');
-  const [expandedId, setExpandedId] = useState<string | null>(initialExpandedGap ?? 'GAP-02');
+export function GapsPage() {
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>('ALL');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filtered = useMemo(
     () =>
-      DATABASE_GAPS.filter((g) => {
-        if (priorityFilter !== 'ALL' && g.priority !== priorityFilter) return false;
-        if (statusFilter !== 'ALL' && g.status !== statusFilter) return false;
+      DATABASE_GAPS.filter((gap) => {
+        if (!matchesStatus(gap, statusFilter)) return false;
+        if (phaseFilter !== 'ALL' && !gap.phaseIds.includes(phaseFilter)) return false;
         return true;
       }),
-    [priorityFilter, statusFilter]
+    [statusFilter, phaseFilter]
   );
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">Six Database-Related Gaps</h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            Click any card to expand all 8 simple-English explanations — problem, fix, record safety, verification location, and honest status.
-          </p>
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#162447]">Six Database Gaps</h1>
+        <p className="text-sm text-slate-600">
+          Short, clear summaries of each gap. Click <strong>View Details</strong> on any card to inspect technical evidence.
+        </p>
+      </div>
+
+      {/* Filters Panel */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Status</span>
+          {STATUS_FILTERS.map((f) => {
+            const count = DATABASE_GAPS.filter((g) => matchesStatus(g, f.id)).length;
+            const active = statusFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                onClick={() => setStatusFilter(f.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                  active
+                    ? 'bg-[#162447] text-white border-[#162447]'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {f.label}
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-white text-slate-500'}`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {(['ALL', 'P0', 'P1', 'P2'] as const).map((p) => (
-            <button
-              key={p}
-              onClick={() => setPriorityFilter(p)}
-              className={`px-3 py-1.5 rounded-lg border font-medium transition-colors ${
-                priorityFilter === p
-                  ? 'bg-[#1E3A5F] text-white border-[#1E3A5F]'
-                  : 'bg-white text-[#334155] border-[#E2E8F0] hover:bg-[#F8FAFC]'
-              }`}
-            >
-              {p === 'ALL' ? 'All Priorities' : p}
-            </button>
-          ))}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | GapStatus)}
-            aria-label="Filter by status"
-            className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#334155] font-medium"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="Completed">Completed</option>
-            <option value="Partial">Partial</option>
-            <option value="Pending">Pending</option>
-          </select>
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Phase</span>
+          {PHASE_FILTERS.map((p) => {
+            const active = phaseFilter === p;
+            return (
+              <button
+                key={p}
+                onClick={() => setPhaseFilter(p)}
+                className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all ${
+                  active
+                    ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#7C3AED]/40'
+                }`}
+              >
+                {p === 'ALL' ? 'All Phases' : `Phase ${p}`}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Interactive Gap Cards */}
-      <div className="space-y-4">
-        {filtered.length === 0 ? (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center text-sm text-[#64748B]">
-            No gaps match the selected filters.
-          </div>
-        ) : (
-          filtered.map((gap) => (
-            <GapCard
+      {/* Gap Cards Grid */}
+      {filtered.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
+          <p className="text-sm font-medium text-slate-700">No gaps match both selected filters.</p>
+          <button
+            onClick={() => {
+              setStatusFilter('ALL');
+              setPhaseFilter('ALL');
+            }}
+            className="text-xs font-semibold text-[#7C3AED] hover:underline"
+          >
+            Reset filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          {filtered.map((gap) => (
+            <SimpleGapCard
               key={gap.id}
               gap={gap}
               expanded={expandedId === gap.id}
               onToggle={() => setExpandedId(expandedId === gap.id ? null : gap.id)}
             />
-          ))
-        )}
-      </div>
-
-      {/* Teammate Non-DB Gaps */}
-      <section className="pt-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-[#1E3A5F]" />
-          <h2 className="text-base font-semibold text-[#0F172A]">
-            Other Platform Gaps (Handled by Teammates)
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {TEAM_OTHER_GAPS.map((tg) => (
-            <div
-              key={tg.id}
-              className="bg-white border border-dashed border-[#CBD5E1] rounded-xl p-5 space-y-2"
-            >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#475569] bg-[#F1F5F9] px-2 py-0.5 rounded">
-                    {tg.id}
-                  </span>
-                  <PriorityBadge priority={tg.priority} />
-                </div>
-                <StatusBadge status={tg.status} />
-              </div>
-              <h3 className="text-sm font-semibold text-[#0F172A]">{tg.topic}</h3>
-              <p className="text-xs text-[#64748B] leading-relaxed">{tg.scopeNote}</p>
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#1E3A5F] bg-[#F1F5F9] rounded-md px-2.5 py-1">
-                <Info className="w-3 h-3" /> Owner: {tg.owner}
-              </div>
-            </div>
           ))}
+        </div>
+      )}
+
+      {/* Subtle Teammate Scope Note */}
+      <section className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5 text-xs text-slate-600">
+          <Users className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
+          <div>
+            <strong className="text-[#162447]">2 non-database gaps are handled by teammates:</strong>{' '}
+            {TEAM_OTHER_GAPS.map((tg) => `${tg.id} (${tg.topic})`).join(' · ')}.
+          </div>
         </div>
       </section>
     </div>

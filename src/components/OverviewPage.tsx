@@ -1,207 +1,232 @@
 import {
   ArrowRight,
   CheckCircle2,
+  ClipboardCheck,
   Database,
+  FlaskConical,
   Layers,
   ShieldCheck,
-  TestTube2,
-  Users,
+  Sparkles,
 } from 'lucide-react';
 import {
-  DB_METRICS,
   DATABASE_GAPS,
-  LATEST_VERIFICATION_SIGNALS,
+  PENDING_APPROVALS,
   REMEDIATION_PHASES,
   TEAM_OTHER_GAPS,
 } from '../data/remediationData';
-import { EnvBadge, PriorityBadge, ScopeBadge, StatusBadge } from './StatusBadge';
-import { TermTooltip } from './TermTooltip';
+import { EnvBadge } from './StatusBadge';
 
 interface OverviewPageProps {
   onNavigate: (tab: string) => void;
   onSelectPhase: (phaseId: 'A' | 'B' | 'C' | 'D' | 'E') => void;
-  onSelectGap: (gapId: string) => void;
 }
 
-export function OverviewPage({
-  onNavigate,
-  onSelectPhase,
-  onSelectGap,
-}: OverviewPageProps) {
+export function OverviewPage({ onNavigate, onSelectPhase }: OverviewPageProps) {
   const completedCount = DATABASE_GAPS.filter((g) => g.status === 'Completed').length;
   const partialCount = DATABASE_GAPS.filter((g) => g.status === 'Partial').length;
-  const pendingDbCount = DATABASE_GAPS.filter((g) => g.status === 'Pending').length;
-  const phasesCompleted = REMEDIATION_PHASES.filter((p) => p.status === 'Completed').length;
-
-  // Honest evidence-based breakdown donut across all 8 platform gaps (6 DB + 2 teammate)
-  const size = 180;
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = 68;
-  const stroke = 20;
-  const circ = 2 * Math.PI * r;
-  const segments = [
-    { label: 'Completed (DB)', count: completedCount, color: '#10B981' },
-    { label: 'Partial / Staged (DB)', count: partialCount, color: '#F59E0B' },
-    { label: 'Pending (DB)', count: pendingDbCount, color: '#94A3B8' },
-    { label: 'Other Team Scope', count: TEAM_OTHER_GAPS.length, color: '#CBD5E1' },
-  ].filter((s) => s.count > 0);
-  const totalForRing = segments.reduce((sum, s) => sum + s.count, 0);
-  let acc = 0;
+  const totalWithTeam = DATABASE_GAPS.length + TEAM_OTHER_GAPS.length;
 
   return (
     <div className="space-y-8">
-      {/* Verified KPI Cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[#64748B]">
-            <span>Staged Schema</span>
-            <Database className="w-4 h-4 text-[#1E3A5F]" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono text-[#0F172A]">276 / 3,329</div>
-          <p className="text-[11px] text-[#64748B]">
-            276 logical tables · 3,329 cols · <strong>ZERO_DRIFT</strong> in isolation
+      {/* Clean Page Title */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#7C3AED] bg-violet-50 border border-violet-200 px-3 py-1 rounded-full">
+            <Sparkles className="w-3 h-3" /> Project Progress Summary
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#162447]">
+            Database Remediation Overview
+          </h1>
+          <p className="text-sm text-slate-600 max-w-2xl">
+            Simple summary of all 6 PostgreSQL database gaps across Phases A–E — clearly separating what is tested in isolation from what is live on Talentra.
           </p>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[#64748B]">
-            <span>Live DB Records</span>
-            <Layers className="w-4 h-4 text-emerald-600" />
+        <button
+          onClick={() => onNavigate('gaps')}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#162447] hover:bg-[#23355E] text-white text-xs font-semibold transition-colors shrink-0 self-start md:self-auto"
+        >
+          Explore 6 Gaps <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </section>
+
+      {/* 5 Summary Cards */}
+      <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+          <div className="w-9 h-9 rounded-xl bg-[#162447]/8 text-[#162447] flex items-center justify-center">
+            <Layers className="w-4 h-4" />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono text-[#0F172A]">{DB_METRICS.estimatedRowsTotal}</div>
-          <p className="text-[11px] text-[#64748B]">
-            V001–V004 live · <strong>0 delta</strong> on 8 verified live tables
-          </p>
+          <div className="text-3xl font-extrabold text-[#162447]">6</div>
+          <div className="text-xs font-semibold text-slate-800">Database Gaps</div>
+          <div className="text-[11px] text-slate-500">{completedCount} Complete &middot; {partialCount} Partial live</div>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[#64748B]">
-            <span>Automated Tests (Isolation)</span>
-            <TestTube2 className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+          <div className="w-9 h-9 rounded-xl bg-violet-50 text-[#7C3AED] flex items-center justify-center">
+            <Database className="w-4 h-4" />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono text-[#0F172A]">
-            {DB_METRICS.phaseETests.passed} / {DB_METRICS.phaseETests.total}
-          </div>
-          <p className="text-[11px] text-[#64748B]">
-            {DB_METRICS.phaseETests.suites} suites PASS · up from Phase C {DB_METRICS.phaseCTests.passed}/{DB_METRICS.phaseCTests.total}
-          </p>
+          <div className="text-3xl font-extrabold text-[#162447]">5</div>
+          <div className="text-xs font-semibold text-slate-800">Phases (A–E)</div>
+          <div className="text-[11px] text-slate-500">Audit to final verification</div>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[#64748B]">
-            <span>RLS &amp; FORCE RLS</span>
-            <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
+        <div className="bg-white border border-teal-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center">
+            <FlaskConical className="w-4 h-4" />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono text-[#0F172A]">276 / 276</div>
-          <p className="text-[11px] text-[#64748B]">
-            Staged <TermTooltip termKey="FORCE RLS">FORCE RLS</TermTooltip> (V007) · live: 0/282
-          </p>
+          <div className="text-3xl font-extrabold text-[#0D9488]">104/104</div>
+          <div className="text-xs font-semibold text-slate-800">Isolated Tests</div>
+          <div className="text-[11px] text-slate-500">8 suites passed &middot; ZERO_DRIFT</div>
+        </div>
+
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#162447]">V1–V4</div>
+          <div className="text-xs font-semibold text-slate-800">Live Migrations</div>
+          <div className="text-[11px] text-slate-500">V005–V008 staged safely</div>
+        </div>
+
+        <div className="bg-white border border-violet-200/80 rounded-2xl p-5 shadow-xs space-y-2 col-span-2 md:col-span-1">
+          <div className="w-9 h-9 rounded-xl bg-violet-50 text-[#7C3AED] flex items-center justify-center">
+            <ClipboardCheck className="w-4 h-4" />
+          </div>
+          <div className="text-3xl font-extrabold text-[#7C3AED]">{PENDING_APPROVALS.length}</div>
+          <div className="text-xs font-semibold text-slate-800">Pending Approvals</div>
+          <div className="text-[11px] text-slate-500">A1–A8 sign-offs needed</div>
         </div>
       </section>
 
-      {/* Latest Verification Snapshot */}
-      <section className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <h2 className="text-base font-semibold text-[#0F172A]">Latest Verification Snapshot (Live vs Isolated)</h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Every engineering remediation passed in isolation; live Talentra stays safely on V001–V004 until approvals A1–A8.
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <EnvBadge label="Isolated: 6/6 PASS" tone="emerald" />
-            <EnvBadge label="Live: V001–V004" tone="amber" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          {LATEST_VERIFICATION_SIGNALS.map((sig) => (
-            <div key={sig.label} className="rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-3 space-y-1">
-              <div className="text-[10px] font-medium text-[#64748B] leading-snug">{sig.label}</div>
-              <div>
-                <EnvBadge label={sig.value} tone={sig.tone} />
-              </div>
-              <div className="text-[10px] text-[#475569] leading-snug">{sig.note}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Evidence-Based Progress + 5-Phase Summary */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Progress Ring Card */}
-        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col justify-between gap-5">
-          <div>
-            <h2 className="text-base font-semibold text-[#0F172A]">Evidence-Based Gap Progress</h2>
-            <p className="text-xs text-[#64748B] mt-1">
-              Based strictly on verified Phase A–E outputs — staged migrations are marked <strong>Partial</strong>, not Completed.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <div className="relative w-[176px] h-[176px] shrink-0">
-              <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90">
-                <circle cx={cx} cy={cy} r={r} fill="none" stroke="#F1F5F9" strokeWidth={stroke} />
-                {segments.map((seg) => {
-                  const len = (seg.count / totalForRing) * circ;
-                  const dash = Math.max(4, len - 3);
-                  const offset = -acc;
-                  acc += len;
-                  return (
-                    <circle
-                      key={seg.label}
-                      cx={cx}
-                      cy={cy}
-                      r={r}
-                      fill="none"
-                      stroke={seg.color}
-                      strokeWidth={stroke}
-                      strokeDasharray={`${dash} ${circ - dash}`}
-                      strokeDashoffset={offset}
-                    />
-                  );
-                })}
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                <span className="text-3xl font-bold font-mono text-[#1E3A5F]">6 / 8</span>
-                <span className="text-[11px] font-medium text-[#475569]">DB Gaps in Scope</span>
-                <span className="text-[10px] text-[#64748B]">{phasesCompleted}/5 Phases Closed</span>
-              </div>
-            </div>
-
-            <div className="space-y-2.5 w-full text-xs">
-              {segments.map((seg) => (
-                <div key={seg.label} className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 text-[#334155]">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
-                    {seg.label}
-                  </span>
-                  <span className="font-mono font-bold text-[#0F172A]">{seg.count}</span>
-                </div>
-              ))}
-              <div className="pt-2 border-t border-[#E2E8F0] text-[11px] text-[#64748B] leading-relaxed">
-                <strong>Live vs Isolated:</strong> 2/6 Completed (GAP-01, GAP-06) · 4/6 Partial pending V005–V008 live deploy &amp; CI · 6/6 engineering PASS in isolation.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 5 Implementation Phases Strip */}
-        <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col gap-4">
+      {/* Visual Split: Isolated Verification vs Live Deployment */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="bg-white border border-teal-200/90 rounded-2xl p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center">
+                <FlaskConical className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#162447]">Isolated Test Environment</h2>
+                <p className="text-xs text-slate-500">Disposable database copies only</p>
+              </div>
+            </div>
+            <EnvBadge label="6 / 6 PASS" tone="teal" />
+          </div>
+          <ul className="space-y-2.5 text-sm text-slate-700">
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
+              <span>Migrations <strong>V001–V008</strong> applied, rolled back (<strong>R008→R001</strong>), and re-applied twice.</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
+              <span><strong>104 / 104 tests passed</strong> across 8 suites (privacy, rules, concurrency, DQ, perf).</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
+              <span><strong>ZERO_DRIFT</strong> dictionary check (276 tables, 3,329 columns, 100% commented).</span>
+            </li>
+          </ul>
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+            <EnvBadge label="Windows Clean Install: PASS" tone="teal" />
+            <EnvBadge label="Backup & Restore: PASS" tone="teal" />
+          </div>
+        </div>
+
+        <div className="bg-white border border-violet-200/90 rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-violet-50 text-[#7C3AED] flex items-center justify-center">
+                <Database className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#162447]">Live Talentra Database</h2>
+                <p className="text-xs text-slate-500">PostgreSQL 18.7 &middot; ~22.06M rows</p>
+              </div>
+            </div>
+            <EnvBadge label="2 Complete · 4 Partial" tone="purple" />
+          </div>
+          <ul className="space-y-2.5 text-sm text-slate-700">
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
+              <span><strong>V001–V004</strong> are live (11 function fixes, view security &amp; least privilege).</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
+              <span><strong>0 row delta</strong> verified read-only across all 8 audited live tables.</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <span className="w-4 h-4 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">!</span>
+              <span><strong>V005–V008</strong> are staged and waiting for approval <strong>A1</strong> before going live.</span>
+            </li>
+          </ul>
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+            <EnvBadge label="Linux / macOS: Untested" tone="slate" />
+            <EnvBadge label="GitHub CI: Pending (A7)" tone="amber" />
+            <EnvBadge label="OLAP Recon: Drift Detected" tone="rose" />
+          </div>
+        </div>
+      </section>
+
+      {/* Clean Progress Bar & 5 Connected Phases Preview */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs flex flex-col justify-between gap-5">
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-[#162447]">Platform Gap Progress</h2>
+            <p className="text-xs text-slate-500">Out of 8 total gaps (6 database + 2 handled by teammates).</p>
+          </div>
+
+          <div className="space-y-3">
+            <div className="h-4 rounded-full bg-slate-100 overflow-hidden flex p-0.5 gap-0.5">
+              <div
+                className="h-full rounded-l-full bg-[#0D9488]"
+                style={{ width: `${(completedCount / totalWithTeam) * 100}%` }}
+                title={`${completedCount} Complete`}
+              />
+              <div
+                className="h-full bg-[#7C3AED]"
+                style={{ width: `${(partialCount / totalWithTeam) * 100}%` }}
+                title={`${partialCount} Partial`}
+              />
+              <div
+                className="h-full rounded-r-full bg-slate-300"
+                style={{ width: `${(TEAM_OTHER_GAPS.length / totalWithTeam) * 100}%` }}
+                title={`${TEAM_OTHER_GAPS.length} Teammate Scope`}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-xs pt-1">
+              <div className="rounded-xl bg-teal-50/70 border border-teal-100 p-2.5 text-center">
+                <div className="text-lg font-extrabold text-[#0D9488]">{completedCount}</div>
+                <div className="text-[11px] font-medium text-teal-900">Complete</div>
+              </div>
+              <div className="rounded-xl bg-violet-50/70 border border-violet-100 p-2.5 text-center">
+                <div className="text-lg font-extrabold text-[#7C3AED]">{partialCount}</div>
+                <div className="text-[11px] font-medium text-violet-900">Partial</div>
+              </div>
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-center">
+                <div className="text-lg font-extrabold text-slate-600">{TEAM_OTHER_GAPS.length}</div>
+                <div className="text-[11px] font-medium text-slate-600">Teammates</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-[#0F172A]">Five Implementation Phases</h2>
-              <p className="text-xs text-[#64748B] mt-1">Click any phase to jump into the full walkthrough.</p>
+              <h2 className="text-base font-bold text-[#162447]">Five Phases at a Glance</h2>
+              <p className="text-xs text-slate-500">Click any phase to open its simple summary.</p>
             </div>
             <button
               onClick={() => onNavigate('phases')}
-              className="text-xs font-semibold text-[#1E3A5F] hover:underline inline-flex items-center gap-1"
+              className="text-xs font-semibold text-[#7C3AED] hover:underline inline-flex items-center gap-1"
             >
               Open timeline <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             {REMEDIATION_PHASES.map((phase) => (
               <button
                 key={phase.id}
@@ -209,101 +234,39 @@ export function OverviewPage({
                   onSelectPhase(phase.id);
                   onNavigate('phases');
                 }}
-                className="text-left rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] hover:border-[#1E3A5F]/60 hover:bg-white p-3.5 transition-all"
+                className="text-left rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-[#7C3AED]/50 p-3 transition-all group"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-[#1E3A5F]">{phase.code}</span>
-                  <StatusBadge status={phase.status} />
+                <div className="w-7 h-7 rounded-lg bg-[#162447] group-hover:bg-[#7C3AED] text-white font-bold text-xs flex items-center justify-center transition-colors">
+                  {phase.id}
                 </div>
-                <div className="text-sm font-semibold text-[#0F172A] mt-1">{phase.title}</div>
-                <div className="text-[11px] text-[#64748B] mt-0.5 line-clamp-2">{phase.subtitle}</div>
+                <div className="text-xs font-bold text-[#162447] mt-2 leading-tight">{phase.title}</div>
+                <div className="text-[10px] text-slate-500 mt-1">
+                  {phase.status === 'Completed' ? 'Complete' : 'Partial'}
+                </div>
               </button>
             ))}
-
-            {/* Quick Verified Fact Tile */}
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 flex flex-col justify-center">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                Zero Data Loss Verified
-              </div>
-              <p className="text-[11px] text-emerald-900/80 mt-1 leading-relaxed">
-                Exact row counts matched before &amp; after V001–V004 across candidates, jobs, applications, history, orgs, audit, wallet &amp; payments.
-              </p>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* Six Database Gaps Quick Grid */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <h2 className="text-lg font-semibold text-[#0F172A]">Six Database-Related Gaps</h2>
-            <p className="text-xs text-[#64748B]">Click any card to read the full 8-point plain-English explanation.</p>
-          </div>
-          <button
-            onClick={() => onNavigate('gaps')}
-            className="text-xs font-semibold text-[#1E3A5F] hover:underline inline-flex items-center gap-1"
-          >
-            Compare all 6 gaps <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {DATABASE_GAPS.map((gap) => (
-            <button
-              key={gap.id}
-              onClick={() => {
-                onSelectGap(gap.id);
-                onNavigate('gaps');
-              }}
-              className="text-left bg-white border border-[#E2E8F0] hover:border-[#1E3A5F]/60 hover:shadow-sm rounded-xl p-5 flex flex-col justify-between gap-3 transition-all"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-xs font-bold text-[#1E3A5F] bg-[#F1F5F9] px-2 py-0.5 rounded">
-                      {gap.id}
-                    </span>
-                    <PriorityBadge priority={gap.priority} />
-                  </div>
-                  <StatusBadge status={gap.status} />
-                </div>
-                <h3 className="text-sm font-semibold text-[#0F172A] leading-snug">{gap.title}</h3>
-                <p className="text-xs text-[#475569] leading-relaxed line-clamp-2">{gap.scorecardSolution}</p>
-              </div>
-              <div className="pt-2.5 border-t border-[#F1F5F9] flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <EnvBadge label="Isolated: PASS" tone="emerald" />
-                  <ScopeBadge scope={gap.deploymentScope} />
-                </div>
-                <span className="text-[11px] font-medium text-[#1E3A5F] inline-flex items-center gap-1">
-                  Details <ArrowRight className="w-3 h-3" />
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Teammate Ownership Note */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Compact Safety Callout */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-lg bg-[#F1F5F9] text-[#1E3A5F] shrink-0">
-            <Users className="w-4 h-4" />
+          <div className="w-10 h-10 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[#0F172A]">Remaining 2 Platform Gaps (Other Team Members)</h3>
-            <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
-              <strong>GAP-04</strong> (OpenAPI 3.1 API Contract) and <strong>GAP-08</strong> (ADRs, KPI Goal Tree, AI Review Log &amp; Live Health) are outside database scope and are being worked on by teammates — names can be added in <code className="bg-[#F1F5F9] px-1 rounded text-[11px]">src/data/remediationData.ts</code>.
+            <h3 className="text-sm font-bold text-[#162447]">Existing Records Stayed Safe</h3>
+            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+              PostgreSQL rules can be upgraded without changing existing rows. All risky tests and staged migrations ran in isolated temporary databases.
             </p>
           </div>
         </div>
         <button
-          onClick={() => onNavigate('safety')}
-          className="text-xs font-semibold text-[#1E3A5F] border border-[#CBD5E1] rounded-lg px-3.5 py-2 hover:bg-[#F8FAFC] shrink-0"
+          onClick={() => onNavigate('results')}
+          className="text-xs font-semibold text-[#162447] border border-slate-300 rounded-xl px-4 py-2 hover:bg-slate-50 shrink-0 self-start sm:self-auto"
         >
-          View Full Scorecard
+          View Final Results
         </button>
       </section>
     </div>
